@@ -54,6 +54,7 @@ export default function RaviAI() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Initialize or restore session ID
@@ -120,18 +121,23 @@ export default function RaviAI() {
     }
   }, [messages.length]);
 
-  // Auto-scroll on new message
+  // Auto-scroll on new message — only when there are actual messages (not welcome screen)
   useEffect(() => {
-    if (messagesEndRef.current) {
+    if (messages.length > 0 && messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, isLoading]);
 
-  // Focus input when opened
+  // Focus input when opened + reset scroll to top (show welcome screen from beginning)
   useEffect(() => {
     if (isOpen) {
       setShowTeaser(false);
-      setTimeout(() => inputRef.current?.focus(), 250);
+      // Reset scroll to top so welcome screen shows fully
+      if (messagesContainerRef.current) {
+        messagesContainerRef.current.scrollTop = 0;
+      }
+      // preventScroll: true stops browser from auto-centering the input field
+      setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 250);
     }
   }, [isOpen]);
 
@@ -230,7 +236,7 @@ export default function RaviAI() {
 
       {/* Modern High-End Chat Window */}
       <div
-        className={`fixed bottom-20 sm:bottom-24 right-3 sm:right-6 w-[94vw] sm:w-[410px] h-[540px] sm:h-[570px] max-h-[calc(100dvh-105px)] bg-[#0c0d18]/95 border border-violet-500/30 rounded-3xl shadow-[0_25px_80px_-15px_rgba(124,58,237,0.45)] z-50 flex flex-col transition-all duration-300 transform origin-bottom-right overflow-hidden backdrop-blur-2xl ${
+        className={`fixed bottom-[72px] sm:bottom-[80px] right-3 sm:right-6 w-[94vw] sm:w-[410px] h-[min(500px,calc(100dvh-88px))] max-h-[calc(100dvh-88px)] bg-[#0c0d18]/95 border border-violet-500/30 rounded-3xl shadow-[0_25px_80px_-15px_rgba(124,58,237,0.45)] z-50 flex flex-col transition-all duration-300 transform origin-bottom-right overflow-hidden backdrop-blur-2xl ${
           isOpen ? 'scale-100 opacity-100 pointer-events-auto' : 'scale-90 opacity-0 pointer-events-none'
         }`}
       >
@@ -302,7 +308,7 @@ export default function RaviAI() {
         </div>
 
         {/* ─── Messages Area ─────────────────────────────────────────── */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-4 space-y-3.5 scroll-smooth custom-chat-scrollbar">
+        <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-4 space-y-3.5 scroll-smooth custom-chat-scrollbar">
           {messages.length === 0 ? (
             /* Enhanced Welcome / Empty State */
             <div className="h-full flex flex-col justify-between py-2 space-y-4">
